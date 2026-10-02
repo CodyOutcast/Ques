@@ -6,6 +6,7 @@ const routeStages = [
   { selector: '#about', position: 0.23, x: 0.34 },
   { selector: '.about-composition', position: 0.58, x: 0.43 },
   { selector: '#products', position: 0.34, x: 0.67 },
+  { selector: '.metamind-section', position: 0.34, x: 0.43 },
   { selector: '#team', position: 0.42, x: 0.38 },
   { selector: '#contact', position: 0.52, x: 0.61 },
 ];
@@ -116,6 +117,8 @@ export default function InferenceRoute() {
     if (!context) return undefined;
 
     let frameId = 0;
+    let measureFrameId = 0;
+    let lastFrameTime = null;
     let width = 0;
     let height = 0;
     let dpr = 1;
@@ -130,8 +133,11 @@ export default function InferenceRoute() {
     const routeStart = { x: 0, y: 0 };
     const routeEnd = { x: 0, y: 0 };
 
-    const draw = () => {
+    const draw = (time) => {
       frameId = 0;
+      if (disposed || document.hidden) return;
+      const elapsed = Math.min(Math.max(time - lastFrameTime, 0), 64);
+      lastFrameTime = time;
 
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
@@ -140,13 +146,24 @@ export default function InferenceRoute() {
       const isAtPageEnd = scrollTop > 0 && scrollRange - scrollTop <= endThreshold;
       const targetProgress = isAtPageEnd ? 1 : Math.min(1, scrollTop / scrollRange);
       const progressDifference = targetProgress - renderedProgress;
-      if (reduceMotion || isAtPageEnd || Math.abs(progressDifference) < 0.0001) {
+      const progressTolerance = 0.25 / Math.max(routeLength, 1);
+      if (reduceMotion || Math.abs(progressDifference) < progressTolerance) {
         renderedProgress = targetProgress;
       } else {
-        renderedProgress += progressDifference * 0.2;
+        renderedProgress += progressDifference * (1 - Math.exp(-elapsed / 75));
+        if (Math.abs(targetProgress - renderedProgress) < progressTolerance) {
+          renderedProgress = targetProgress;
+        }
       }
 
-      if (renderedProgress <= 0 || routeLength <= 0) return;
+      if (renderedProgress <= 0 || routeLength <= 0) {
+        if (routeLength > 0 && targetProgress > 0 && !reduceMotion) {
+          requestDraw();
+        } else {
+          lastFrameTime = null;
+        }
+        return;
+      }
 
       routeStart.x = routeSamples[0].x;
       routeStart.y = routeSamples[0].y - scrollTop;
@@ -203,17 +220,21 @@ export default function InferenceRoute() {
         );
       }
 
-      if (!reduceMotion && Math.abs(targetProgress - renderedProgress) >= 0.0001) {
+      if (!reduceMotion && Math.abs(targetProgress - renderedProgress) >= progressTolerance) {
         requestDraw();
+      } else {
+        lastFrameTime = null;
       }
     };
 
     const requestDraw = () => {
-      if (disposed || frameId) return;
+      if (disposed || document.hidden || frameId) return;
+      if (lastFrameTime === null) lastFrameTime = performance.now();
       frameId = window.requestAnimationFrame(draw);
     };
 
     const measure = () => {
+      measureFrameId = 0;
       if (disposed) return;
       const canvasBounds = canvas.getBoundingClientRect();
       const nextWidth = Math.max(1, canvasBounds.width);
@@ -250,37 +271,55 @@ export default function InferenceRoute() {
 
       const scrollingElement = document.scrollingElement ?? document.documentElement;
       scrollRange = Math.max(scrollingElement.scrollHeight - scrollingElement.clientHeight, 1);
-      scrollTop = Math.max(0, scrollingElement.scrollTop);
+      scrollTop = Math.min(scrollRange, Math.max(0, scrollingElement.scrollTop));
       requestDraw();
     };
 
+    const requestMeasure = () => {
+      if (disposed || document.hidden || measureFrameId) return;
+      measureFrameId = window.requestAnimationFrame(measure);
+    };
+
     const handleScroll = () => {
-      scrollTop = Math.max(0, window.scrollY);
+      scrollTop = Math.min(scrollRange, Math.max(0, window.scrollY));
       requestDraw();
+    };
+
+    const handleVisibility = () => {
+      window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(measureFrameId);
+      frameId = 0;
+      measureFrameId = 0;
+      lastFrameTime = null;
+      if (!document.hidden) requestMeasure();
     };
 
     measure();
 
-    const resizeObserver = new ResizeObserver(measure);
+    const resizeObserver = new ResizeObserver(requestMeasure);
+    resizeObserver.observe(document.body);
     routeStages.forEach(({ selector }) => {
       const element = document.querySelector(selector);
       if (element) resizeObserver.observe(element);
     });
 
-    window.addEventListener('resize', measure, { passive: true });
+    window.addEventListener('resize', requestMeasure, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('load', measure, { once: true });
+    window.addEventListener('load', requestMeasure, { once: true });
+    document.addEventListener('visibilitychange', handleVisibility);
     document.fonts?.ready?.then(() => {
-      if (!disposed) measure();
+      if (!disposed) requestMeasure();
     });
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frameId);
+      window.cancelAnimationFrame(measureFrameId);
       resizeObserver.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', requestMeasure);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('load', measure);
+      window.removeEventListener('load', requestMeasure);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [reduceMotion]);
 

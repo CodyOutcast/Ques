@@ -54,6 +54,18 @@
       "demo_play": "Play demo video",
       "demo_pause": "Pause demo video"
     },
+    "metamind_section": {
+      "tagline": "AI Research for Algorithmic Trading",
+      "description": "MetaMind brings autonomous AI agents to quantitative research. It turns research ideas and accumulated learning into test-ready strategy code, validates candidates through structured testing, and audits portfolios to prepare rebalancing plans for human review.",
+      "visit_website": "Explore MetaMind",
+      "screenshot_home": "MetaMind homepage introducing AI research for algorithmic trading strategies",
+      "screenshot_research": "MetaMind Agent visualization and research terminal showing the research lifecycle",
+      "screenshot_strategies": "MetaMind strategy library showing strategy charts and research status",
+      "collaboration_label": "In collaboration",
+      "collaboration_title": "Ques × MetaSignalsPro",
+      "collaboration_description": "Ques collaborates with MetaSignalsPro to bring autonomous AI research to quantitative trading. Through MetaMind, our agent technology meets MetaSignalsPro’s trading expertise to research, validate, and manage algorithmic strategies.",
+      "visit_partner": "Discover MetaSignalsPro"
+    },
     "team_section": {
       "title": "Our Team",
       "tagline": "Meet the passionate people behind Ques",

@@ -24,7 +24,7 @@ BACKUP_NGINX_ROOT="${NGINX_ROOT}.backup"
 NGINX_CONFIG="/etc/nginx/sites-available/ques"
 NGINX_ENABLED="/etc/nginx/sites-enabled/ques"
 DOMAIN="quesx.com"  # Change this to your domain
-TARGET_NPM_VERSION="11.11.0"
+TARGET_NPM_VERSION="11.21.0"
 
 # Nginx http-context hardening snippet (written under /etc/nginx/conf.d/)
 NGINX_HTTP_HARDENING_SNIPPET="/etc/nginx/conf.d/ques-origin-hardening.conf"
@@ -129,27 +129,29 @@ PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUDO_KEEPALIVE_PID=""
 SUDO_CMD=()
 
-if [ "$EUID" -ne 0 ]; then
-    if ! command -v sudo &> /dev/null; then
-        echo "[ERROR] sudo is required for privileged deployment steps" >&2
-        exit 1
-    fi
+ensure_sudo_access() {
+    if [ "$EUID" -ne 0 ]; then
+        if ! command -v sudo &> /dev/null; then
+            echo "[ERROR] sudo is required for privileged deployment steps" >&2
+            exit 1
+        fi
 
-    echo "[INFO] Verifying sudo access..."
-    if ! sudo -n true 2>/dev/null; then
-        echo "[INFO] Sudo password required. Please authenticate once to continue."
-        sudo -v
-    fi
+        echo "[INFO] Verifying sudo access..."
+        if ! sudo -n true 2>/dev/null; then
+            echo "[INFO] Sudo password required. Please authenticate once to continue."
+            sudo -v
+        fi
 
-    (
-        while true; do
-            sudo -n true >/dev/null 2>&1 || exit
-            sleep 50
-        done
-    ) &
-    SUDO_KEEPALIVE_PID=$!
-    SUDO_CMD=(sudo)
-fi
+        (
+            while true; do
+                sudo -n true >/dev/null 2>&1 || exit
+                sleep 50
+            done
+        ) &
+        SUDO_KEEPALIVE_PID=$!
+        SUDO_CMD=(sudo)
+    fi
+}
 
 cleanup() {
     if [ -n "${SUDO_KEEPALIVE_PID:-}" ]; then
@@ -203,11 +205,9 @@ node_version_supported() {
 
     major="${version%%.*}"
 
-    if [ "$major" -eq 20 ]; then
-        ! version_lt "$version" "20.19.0"
-    elif [ "$major" -eq 22 ]; then
+    if [ "$major" -eq 22 ]; then
         ! version_lt "$version" "22.12.0"
-    elif [ "$major" -gt 22 ]; then
+    elif [ "$major" -eq 24 ]; then
         return 0
     else
         return 1
@@ -241,35 +241,35 @@ detect_public_ip() {
 
 # Function to install Node.js
 install_node() {
-    print_info "Installing Node.js 20.x LTS..."
-    
+    print_info "Installing Node.js 24.x LTS..."
+
     # Install curl if not present
     if ! command -v curl &> /dev/null; then
         "${SUDO_CMD[@]}" apt-get update
         "${SUDO_CMD[@]}" apt-get install -y curl
     fi
-    
+
     # Add NodeSource repository
-    curl -fsSL https://deb.nodesource.com/setup_20.x | "${SUDO_CMD[@]}" bash -
-    
+    curl -fsSL https://deb.nodesource.com/setup_24.x | "${SUDO_CMD[@]}" bash -
+
     # Install Node.js
     "${SUDO_CMD[@]}" apt-get install -y nodejs
-    
+
     print_success "Node.js $(node --version) installed successfully"
 }
 
 # Function to check if Node.js is installed
 check_node() {
     if ! command -v node &> /dev/null; then
-        print_warning "Node.js is not installed. Installing Node.js 20.x LTS..."
+        print_warning "Node.js is not installed. Installing Node.js 24.x LTS..."
         install_node
     else
         local current_node_version
         current_node_version="$(node --version | cut -d'v' -f2)"
 
         if ! node_version_supported "$current_node_version"; then
-            print_warning "Node.js must be >=20.19 on 20.x, or >=22.12. Current version: v$current_node_version"
-            print_info "Installing a supported Node.js 20.x release..."
+            print_warning "Use Node.js 22.12+ on 22.x or Node.js 24.x LTS. Current version: v$current_node_version"
+            print_info "Installing a supported Node.js 24.x release..."
             install_node
         else
             print_success "Node.js v$current_node_version detected"
@@ -280,7 +280,7 @@ check_node() {
     installed_node_version="$(node --version | cut -d'v' -f2)"
     if ! node_version_supported "$installed_node_version"; then
         print_error "The installed Node.js version (v$installed_node_version) is not supported by Vite 8."
-        print_error "Install Node.js >=20.19 on 20.x, or >=22.12, then rerun deploy.sh."
+        print_error "Install Node.js 24.x LTS or >=22.12 on 22.x, then rerun deploy.sh."
         exit 1
     fi
 }
@@ -293,8 +293,8 @@ check_npm() {
     fi
 
     CURRENT_NPM_VERSION=$(npm --version)
-    if version_lt "$CURRENT_NPM_VERSION" "$TARGET_NPM_VERSION"; then
-        print_info "Upgrading npm from $CURRENT_NPM_VERSION to $TARGET_NPM_VERSION..."
+    if version_lt "$CURRENT_NPM_VERSION" "$TARGET_NPM_VERSION" || [ "${CURRENT_NPM_VERSION%%.*}" != "11" ]; then
+        print_info "Setting npm from $CURRENT_NPM_VERSION to tested version $TARGET_NPM_VERSION..."
         "${SUDO_CMD[@]}" npm install -g "npm@$TARGET_NPM_VERSION"
         CURRENT_NPM_VERSION=$(npm --version)
     fi
@@ -458,7 +458,7 @@ copy_build_files() {
         print_error "Failed to copy index.html to $STAGING_NGINX_ROOT"
         exit 1
     fi
-    
+
     # Verify critical public files
     print_info "Verifying critical SEO files..."
     critical_files=("404.html" "site.webmanifest" "robots.txt" "sitemap.xml")
@@ -481,6 +481,16 @@ copy_build_files() {
         "products/geoseer/screenshots/input-1440.webp"
         "products/geoseer/screenshots/analysis-1440.webp"
         "products/geoseer/screenshots/result-1440.webp"
+        "partners/metasignalspro/logo.webp"
+        "products/metamind/screenshots/home.webp"
+        "products/metamind/screenshots/home-720.webp"
+        "products/metamind/screenshots/home-1440.webp"
+        "products/metamind/screenshots/research.webp"
+        "products/metamind/screenshots/research-720.webp"
+        "products/metamind/screenshots/research-1440.webp"
+        "products/metamind/screenshots/strategies.webp"
+        "products/metamind/screenshots/strategies-720.webp"
+        "products/metamind/screenshots/strategies-1440.webp"
         "legal/police-badge.png"
     )
     for asset in "${required_assets[@]}"; do
@@ -491,18 +501,18 @@ copy_build_files() {
 
         print_success "Found asset: $asset"
     done
-    
+
     # Set correct permissions
     "${SUDO_CMD[@]}" chown -R www-data:www-data "$STAGING_NGINX_ROOT"
 
     # Directories: 755, Files: 644 (avoid making every file executable)
     "${SUDO_CMD[@]}" find "$STAGING_NGINX_ROOT" -type d -exec chmod 755 {} +
     "${SUDO_CMD[@]}" find "$STAGING_NGINX_ROOT" -type f -exec chmod 644 {} +
-    
+
     # Verify permissions
     print_info "Files in $STAGING_NGINX_ROOT:"
     "${SUDO_CMD[@]}" ls -lh "$STAGING_NGINX_ROOT" | head -10
-    
+
     print_success "Build files copied with correct permissions"
 }
 
@@ -521,18 +531,18 @@ activate_nginx_directory() {
 # Function to remove conflicting configurations
 remove_conflicting_configs() {
     print_info "Checking for conflicting Nginx configurations..."
-    
+
     # First, check all enabled sites that might have our domain
     print_info "Checking /etc/nginx/sites-enabled/ for conflicts..."
     for enabled_site in /etc/nginx/sites-enabled/*; do
         if [ -f "$enabled_site" ] || [ -L "$enabled_site" ]; then
             site_name=$(basename "$enabled_site")
-            
+
             # Skip our own config
             if [ "$site_name" = "ques" ]; then
                 continue
             fi
-            
+
             # Check if this site uses our domain
             if [ -f "$enabled_site" ] && grep -q "server_name.*$DOMAIN" "$enabled_site" 2>/dev/null; then
                 print_warning "Found conflicting enabled site: $site_name"
@@ -552,19 +562,19 @@ remove_conflicting_configs() {
             fi
         fi
     done
-    
+
     # Check sites-available for domain conflicts (except our config)
     print_info "Checking /etc/nginx/sites-available/ for conflicts..."
     if [ -d "/etc/nginx/sites-available" ]; then
         for config in /etc/nginx/sites-available/*; do
             if [ -f "$config" ]; then
                 config_name=$(basename "$config")
-                
+
                 # Skip our own config and backup files
                 if [ "$config_name" = "ques" ] || [[ "$config_name" == *.backup.* ]]; then
                     continue
                 fi
-                
+
                 # Check if uses our domain
                 if grep -q "server_name.*$DOMAIN" "$config" 2>/dev/null; then
                     print_warning "Found conflicting config in sites-available: $config_name"
@@ -574,13 +584,13 @@ remove_conflicting_configs() {
             fi
         done
     fi
-    
+
     # Remove default site if it exists and is enabled
     if [ -L "/etc/nginx/sites-enabled/default" ]; then
         print_info "Disabling default Nginx site..."
         "${SUDO_CMD[@]}" rm "/etc/nginx/sites-enabled/default"
     fi
-    
+
     print_success "Conflict check completed"
 }
 
@@ -612,11 +622,11 @@ create_nginx_config() {
     fi
 
     write_nginx_http_hardening_snippet
-    
+
     # Check if SSL certificates exist
     if [ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]; then
         print_info "SSL certificates found - creating HTTPS configuration"
-        
+
         cat > "$temp_config" << 'EOF'
     __QUES_HARDENING_INCLUDE__
 
@@ -625,7 +635,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name your-domain.com www.your-domain.com;
-    
+
     # 301 permanent redirect to canonical HTTPS URL
     return 301 https://your-domain.com$request_uri;
 }
@@ -634,9 +644,9 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    
+
     server_name your-domain.com;
-    
+
     root /var/www/ques;
     index index.html index.htm;
 
@@ -648,23 +658,23 @@ server {
     if ($ques_block_invalid_method) {
         return 405;
     }
-    
+
     # SSL configuration
     ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-    
+
     # Logging
     access_log /var/log/nginx/ques-access.log;
     error_log /var/log/nginx/ques-error.log warn;
-    
+
     # Gzip compression
     gzip on;
     gzip_vary on;
     gzip_min_length 1024;
     gzip_types text/plain text/css text/xml text/javascript application/javascript application/xml+rss application/json image/svg+xml;
-    
+
     # Security headers
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -674,10 +684,10 @@ server {
     add_header X-Permitted-Cross-Domain-Policies "none" always;
     add_header Content-Security-Policy "base-uri 'self'; frame-ancestors 'self'" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    
+
     # Add canonical Link header
     add_header Link '<https://your-domain.com/>; rel="canonical"' always;
-    
+
     # Serve robots.txt and sitemap.xml with correct MIME types
     location = /robots.txt {
         add_header Content-Type text/plain;
@@ -685,14 +695,14 @@ server {
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /sitemap.xml {
         add_header Content-Type application/xml;
         add_header Cache-Control "public, max-age=3600, must-revalidate";
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /site.webmanifest {
         add_header Content-Type application/manifest+json;
         add_header Cache-Control "public, no-cache, must-revalidate";
@@ -701,11 +711,19 @@ server {
     }
 
     error_page 404 /404.html;
-    
-    # Cache static assets
-    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+
+    # Vite bundles contain content hashes, so they can be cached immutably.
+    location ^~ /assets/ {
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # Named public assets must refresh when replaced on the next deployment.
+    location ~* \.(jpg|jpeg|png|webp|avif|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+        expires 1h;
+        add_header Cache-Control "public, max-age=3600, must-revalidate";
         access_log off;
         try_files $uri =404;
     }
@@ -721,7 +739,7 @@ server {
         add_header Cache-Control "public, max-age=2592000";
         try_files $uri =404;
     }
-    
+
     location = / {
         limit_req zone=ques_root burst=__NGINX_ROOT_BURST__ nodelay;
 
@@ -754,7 +772,7 @@ server {
         add_header Pragma "no-cache" always;
         add_header Expires "0" always;
     }
-    
+
     # Hide dotfiles, but allow /.well-known/ for ACME/certbot
     location ~ /\.(?!well-known) {
         return 404;
@@ -767,13 +785,13 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name www.your-domain.com;
-    
+
     # SSL configuration - uses same cert as primary domain
     ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-    
+
     # 301 permanent redirect to canonical URL
     return 301 https://your-domain.com$request_uri;
 }
@@ -781,7 +799,7 @@ EOF
     else
         print_info "No SSL certificates found - creating HTTP-only configuration"
         print_info "SSL will be added by certbot in the next step"
-        
+
     cat > "$temp_config" << 'EOF'
 __QUES_HARDENING_INCLUDE__
 
@@ -789,9 +807,9 @@ __QUES_HARDENING_INCLUDE__
 server {
     listen 80;
     listen [::]:80;
-    
+
     server_name your-domain.com www.your-domain.com;
-    
+
     root /var/www/ques;
     index index.html index.htm;
 
@@ -803,17 +821,17 @@ server {
     if ($ques_block_invalid_method) {
         return 405;
     }
-    
+
     # Logging
     access_log /var/log/nginx/ques-access.log;
     error_log /var/log/nginx/ques-error.log warn;
-    
+
     # Gzip compression
     gzip on;
     gzip_vary on;
     gzip_min_length 1024;
     gzip_types text/plain text/css text/xml text/javascript application/javascript application/xml+rss application/json image/svg+xml;
-    
+
     # Security headers
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -822,10 +840,10 @@ server {
     add_header Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=()" always;
     add_header X-Permitted-Cross-Domain-Policies "none" always;
     add_header Content-Security-Policy "base-uri 'self'; frame-ancestors 'self'" always;
-    
+
     # Add canonical Link header
     add_header Link '<https://your-domain.com/>; rel="canonical"' always;
-    
+
     # Serve robots.txt and sitemap.xml with correct MIME types
     location = /robots.txt {
         add_header Content-Type text/plain;
@@ -833,14 +851,14 @@ server {
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /sitemap.xml {
         add_header Content-Type application/xml;
         add_header Cache-Control "public, max-age=3600, must-revalidate";
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /site.webmanifest {
         add_header Content-Type application/manifest+json;
         add_header Cache-Control "public, no-cache, must-revalidate";
@@ -849,11 +867,19 @@ server {
     }
 
     error_page 404 /404.html;
-    
-    # Cache static assets
-    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+
+    # Vite bundles contain content hashes, so they can be cached immutably.
+    location ^~ /assets/ {
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # Named public assets must refresh when replaced on the next deployment.
+    location ~* \.(jpg|jpeg|png|webp|avif|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+        expires 1h;
+        add_header Cache-Control "public, max-age=3600, must-revalidate";
         access_log off;
         try_files $uri =404;
     }
@@ -869,7 +895,7 @@ server {
         add_header Cache-Control "public, max-age=2592000";
         try_files $uri =404;
     }
-    
+
     location = / {
         limit_req zone=ques_root burst=__NGINX_ROOT_BURST__ nodelay;
 
@@ -902,7 +928,7 @@ server {
         add_header Pragma "no-cache" always;
         add_header Expires "0" always;
     }
-    
+
     # Hide dotfiles, but allow /.well-known/ for ACME/certbot
     location ~ /\.(?!well-known) {
         return 404;
@@ -945,29 +971,29 @@ EOF
 
     "${SUDO_CMD[@]}" cp "$temp_config" "$NGINX_CONFIG"
     rm -f "$temp_config"
-    
+
     print_success "Nginx configuration created"
 }
 
 # Function to enable Nginx site
 enable_nginx_site() {
     print_info "Enabling Nginx site..."
-    
+
     # Remove old symlink if exists
     if [ -L "$NGINX_ENABLED" ]; then
         "${SUDO_CMD[@]}" rm "$NGINX_ENABLED"
     fi
-    
+
     # Create new symlink
     "${SUDO_CMD[@]}" ln -sfn "$NGINX_CONFIG" "$NGINX_ENABLED"
-    
+
     print_success "Nginx site enabled"
 }
 
 # Function to test Nginx configuration
 test_nginx_config() {
     print_info "Testing Nginx configuration..."
-    
+
     if "${SUDO_CMD[@]}" nginx -t; then
         print_success "Nginx configuration is valid"
     else
@@ -998,7 +1024,7 @@ restart_nginx() {
         "${SUDO_CMD[@]}" tail -20 /var/log/nginx/error.log
         exit 1
     fi
-    
+
     # Show recent error log entries
     print_info "Recent Nginx error log entries:"
     "${SUDO_CMD[@]}" tail -5 /var/log/nginx/ques-error.log 2>/dev/null || echo "No errors logged yet"
@@ -1007,7 +1033,7 @@ restart_nginx() {
 # Function to configure firewall
 configure_firewall() {
     print_info "Configuring firewall..."
-    
+
     if command -v ufw &> /dev/null; then
         "${SUDO_CMD[@]}" ufw allow 'Nginx Full'
         print_success "Firewall configured for Nginx"
@@ -1065,14 +1091,14 @@ wait_for_certbot() {
 # Function to install SSL certificate
 install_ssl() {
     print_info "Installing SSL certificate..."
-    
+
     # Check if DNS is configured
     if ! check_dns; then
         print_warning "Skipping SSL installation. Please configure DNS first, then run:"
         print_warning "  sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN"
         return 1
     fi
-    
+
     # Install certbot if not present
     if ! command -v certbot &> /dev/null; then
         print_info "Installing certbot..."
@@ -1084,18 +1110,18 @@ install_ssl() {
     if ! wait_for_certbot; then
         return 1
     fi
-    
+
     # Get SSL certificate
     print_info "Obtaining SSL certificate from Let's Encrypt..."
-    
+
     # Run certbot - it will modify the Nginx config automatically
     if "${SUDO_CMD[@]}" certbot --nginx -d "$DOMAIN" -d "www.$DOMAIN" --non-interactive --agree-tos --redirect --email "admin@$DOMAIN"; then
         print_success "SSL certificate installed successfully"
-        
+
         # Now recreate our custom configuration with proper redirects and headers
         print_info "Updating Nginx configuration with SEO optimizations..."
         create_nginx_config_with_ssl
-        
+
         # Test the new configuration
         if "${SUDO_CMD[@]}" nginx -t; then
             "${SUDO_CMD[@]}" systemctl reload nginx
@@ -1103,7 +1129,7 @@ install_ssl() {
         else
             print_warning "Custom configuration failed, keeping certbot defaults"
         fi
-        
+
         print_success "HTTPS is now enabled with automatic HTTP to HTTPS redirect"
         return 0
     else
@@ -1135,7 +1161,7 @@ server {
     listen 80;
     listen [::]:80;
     server_name your-domain.com www.your-domain.com;
-    
+
     # 301 permanent redirect to canonical HTTPS URL
     return 301 https://your-domain.com$request_uri;
 }
@@ -1144,9 +1170,9 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    
+
     server_name your-domain.com;
-    
+
     root /var/www/ques;
     index index.html index.htm;
 
@@ -1158,23 +1184,23 @@ server {
     if ($ques_block_invalid_method) {
         return 405;
     }
-    
+
     # SSL configuration
     ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-    
+
     # Logging
     access_log /var/log/nginx/ques-access.log;
     error_log /var/log/nginx/ques-error.log warn;
-    
+
     # Gzip compression
     gzip on;
     gzip_vary on;
     gzip_min_length 1024;
     gzip_types text/plain text/css text/xml text/javascript application/javascript application/xml+rss application/json image/svg+xml;
-    
+
     # Security headers
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
@@ -1184,10 +1210,10 @@ server {
     add_header X-Permitted-Cross-Domain-Policies "none" always;
     add_header Content-Security-Policy "base-uri 'self'; frame-ancestors 'self'" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    
+
     # Add canonical Link header
     add_header Link '<https://your-domain.com/>; rel="canonical"' always;
-    
+
     # Serve robots.txt and sitemap.xml with correct MIME types
     location = /robots.txt {
         add_header Content-Type text/plain;
@@ -1195,14 +1221,14 @@ server {
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /sitemap.xml {
         add_header Content-Type application/xml;
         add_header Cache-Control "public, max-age=3600, must-revalidate";
         expires 1h;
         try_files $uri =404;
     }
-    
+
     location = /site.webmanifest {
         add_header Content-Type application/manifest+json;
         add_header Cache-Control "public, no-cache, must-revalidate";
@@ -1211,11 +1237,19 @@ server {
     }
 
     error_page 404 /404.html;
-    
-    # Cache static assets
-    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+
+    # Vite bundles contain content hashes, so they can be cached immutably.
+    location ^~ /assets/ {
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # Named public assets must refresh when replaced on the next deployment.
+    location ~* \.(jpg|jpeg|png|webp|avif|gif|ico|css|js|svg|woff|woff2|ttf|eot|mp4|webm|ogg|m4v)$ {
+        expires 1h;
+        add_header Cache-Control "public, max-age=3600, must-revalidate";
         access_log off;
         try_files $uri =404;
     }
@@ -1231,7 +1265,7 @@ server {
         add_header Cache-Control "public, max-age=2592000";
         try_files $uri =404;
     }
-    
+
     location = / {
         limit_req zone=ques_root burst=__NGINX_ROOT_BURST__ nodelay;
 
@@ -1264,7 +1298,7 @@ server {
         add_header Pragma "no-cache" always;
         add_header Expires "0" always;
     }
-    
+
     # Hide dotfiles, but allow /.well-known/ for ACME/certbot
     location ~ /\.(?!well-known) {
         return 404;
@@ -1277,13 +1311,13 @@ server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name www.your-domain.com;
-    
+
     # SSL configuration - uses same cert as primary domain
     ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
-    
+
     # 301 permanent redirect to canonical URL
     return 301 https://your-domain.com$request_uri;
 }
@@ -1328,13 +1362,13 @@ EOF
 # Function to display final instructions
 display_final_instructions() {
     local ssl_status=$1
-    
+
     echo ""
     echo "======================================================================"
     print_success "Deployment completed successfully!"
     echo "======================================================================"
     echo ""
-    
+
     if [ "$ssl_status" = "installed" ]; then
         echo -e "${BLUE}Website URL:${NC} https://$DOMAIN"
         echo -e "${GREEN}✓${NC} SSL certificate installed - HTTPS enabled"
@@ -1351,7 +1385,7 @@ display_final_instructions() {
         fi
         echo "     sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN"
     fi
-    
+
     echo ""
     echo -e "${BLUE}Useful Commands:${NC}"
     echo "  - Check Nginx status: sudo systemctl status nginx"
@@ -1382,30 +1416,31 @@ main() {
     echo "         Ques Website Deployment Script"
     echo "======================================================================"
     echo ""
-    
+
     print_info "Starting deployment process..."
     echo ""
 
     print_info "Working directory: $PROJECT_DIR"
-    
+
     # Check prerequisites
     check_supported_host
+    ensure_sudo_access
     check_node
     check_npm
     check_nginx
     check_host_command
 
     verify_nginx_layout
-    
+
     echo ""
     print_info "Building application..."
 
     install_dependencies
     build_project
-    
+
     echo ""
     print_info "Deploying to Nginx..."
-    
+
     # Deploy to Nginx
     create_nginx_directory
     copy_build_files
@@ -1417,7 +1452,7 @@ main() {
     activate_nginx_directory
     restart_nginx
     configure_firewall
-    
+
     # Install SSL certificate
     echo ""
     print_info "Setting up SSL certificate..."
@@ -1429,14 +1464,54 @@ main() {
     fi
 
     ensure_certbot_auto_renewal
-    
+
     # Test and reload Nginx with all configurations
     test_nginx_config
     restart_nginx
-    
+
     # Display final instructions
     display_final_instructions "$ssl_status"
 }
 
-# Run main function
-main
+check_project() {
+    bash -n "$PROJECT_DIR/deploy.sh"
+    if ! command -v node &> /dev/null || ! node_version_supported "$(node --version)"; then
+        print_error "Preflight requires Node.js 24 LTS or Node.js 22.12+ on 22.x."
+        return 1
+    fi
+    if ! command -v npm &> /dev/null; then
+        print_error "Preflight requires npm."
+        return 1
+    fi
+    local npm_version
+    npm_version="$(npm --version)"
+    if version_lt "$npm_version" "$TARGET_NPM_VERSION" || [ "${npm_version%%.*}" != "11" ]; then
+        print_error "Preflight requires npm 11.21+ on 11.x; normal deployment installs npm $TARGET_NPM_VERSION."
+        return 1
+    fi
+    node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+for (const group of ['dependencies', 'devDependencies', 'engines']) {
+  assert.deepEqual(lock.packages[''][group], pkg[group], `Lockfile mismatch: ${group}`);
+}
+for (const file of ['scripts/build-prerender.mjs', 'src/App.jsx', 'index.html', 'vite.config.js']) {
+  assert.ok(existsSync(file), `Missing source file: ${file}`);
+}
+const script = readFileSync('deploy.sh', 'utf8');
+const required = script.match(/required_assets=\(([\s\S]*?)\n    \)/)[1];
+for (const [, file] of required.matchAll(/"([^"]+)"/g)) {
+  assert.ok(existsSync(`public/${file}`), `Missing public asset: ${file}`);
+}
+console.log('Source files, lockfile, and required deployment assets verified.');
+JS
+    print_success "Project preflight passed. Normal deployment also validates the server and Nginx configuration."
+}
+
+case "${1:-}" in
+    --check) check_project ;;
+    "") main ;;
+    *) echo "Usage: bash deploy.sh [--check]" >&2; exit 2 ;;
+esac

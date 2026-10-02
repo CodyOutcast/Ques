@@ -11,6 +11,7 @@ const ProductsDemoSection = () => {
   const [canAutoLoad, setCanAutoLoad] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isUserPaused, setIsUserPaused] = useState(false);
+  const [hasRequestedPlay, setHasRequestedPlay] = useState(false);
   const stageRef = useRef(null);
   const videoRef = useRef(null);
   const isInView = useInView(stageRef, { margin: '-20% 0px -20% 0px' });
@@ -48,26 +49,32 @@ const ProductsDemoSection = () => {
     const video = videoRef.current;
     if (!video || !shouldLoad) return;
 
-    if (!isInView || reduceMotion || isUserPaused) {
-      video.pause();
-      return undefined;
-    }
+    const updatePlayback = () => {
+      if (document.hidden || !isInView || (reduceMotion && !hasRequestedPlay) || isUserPaused) {
+        video.pause();
+      } else {
+        video.play()?.catch?.(() => {});
+      }
+    };
 
-    video.play()?.catch?.(() => {});
-    return undefined;
-  }, [isInView, isUserPaused, reduceMotion, shouldLoad]);
+    updatePlayback();
+    document.addEventListener('visibilitychange', updatePlayback);
+    return () => document.removeEventListener('visibilitychange', updatePlayback);
+  }, [hasRequestedPlay, isInView, isUserPaused, reduceMotion, shouldLoad]);
 
   const togglePlayback = () => {
     const video = videoRef.current;
     if (!video) return;
 
     if (!shouldLoad) {
+      setHasRequestedPlay(true);
       setIsUserPaused(false);
       setShouldLoad(true);
       return;
     }
 
     if (video.paused) {
+      setHasRequestedPlay(true);
       setIsUserPaused(false);
       setShouldLoad(true);
       video.play()?.catch?.(() => {});

@@ -6,23 +6,23 @@ Official website for Shenzhen Ques Technology Co., Ltd - Building the OSINT Laye
 
 Modern, responsive single-page website with 4 main sections:
 1. **About Us** - Company mission, vision, and OSINT AI infrastructure focus
-2. **Our Products** - GeoSeer geolocation intelligence platform
+2. **Our Products** - GeoSeer geolocation intelligence platform and MetaMind quantitative research lab
 3. **Our Team** - Leadership team profiles with social links
 4. **Contact Us** - Email, phone, address, and social media
 
 ## Technology Stack
 
-- **React 19.1.0** - UI framework
-- **Vite 8.0.16** - Build tool and dev server
-- **Tailwind CSS 4.1.17** - Utility-first CSS framework
-- **Framer Motion 12.23.12** - Animation library
-- **i18next 25.3.4** - Internationalization (English/Chinese)
-- **React Icons 5.5.0** - Icon library
+- **React 19.3.0** - UI framework
+- **Vite 8.3.2** - Build tool and dev server
+- **Tailwind CSS 4.3.3** - Utility-first CSS framework
+- **Framer Motion 12.43.0** - Animation library
+- **i18next 25.10.10** - Internationalization (English/Chinese)
+- **React Icons 5.7.0** - Icon library
 
 ## Prerequisites
 
-- Node.js 20.19.0 or higher on Node 20, or Node.js 22.12.0 or higher
-- npm 11.x or higher
+- Node.js 24 LTS (recommended), or Node.js 22.12+ on the 22.x LTS branch
+- npm 11.21+ on the 11.x branch
 
 ## Local Development
 
@@ -65,7 +65,7 @@ Access at: `http://localhost:4173`
 1. **Upload project to CVM**:
    ```bash
    # On your local machine
-   scp -r /path/to/new/ user@your-server-ip:/home/user/ques-website
+   rsync -av --exclude=node_modules --exclude='dist*' --exclude=.DS_Store /path/to/Ques_Website/ user@your-server-ip:/home/user/ques-website/
    ```
 
 2. **Run deployment script**:
@@ -87,6 +87,21 @@ The script will:
 - Configure firewall rules
 
 The deployment script manages only the main `quesx.com` site and no longer provisions auxiliary redirect domains.
+
+### Source-only transfer and preflight
+
+Transfer the source, `public/`, build scripts, `package.json`, `package-lock.json`, and `deploy.sh`.
+Exclude `node_modules/`, `dist/`, `dist.staging/`, SSR build folders, `.DS_Store`, and logs. The server installs dependencies and builds locally.
+
+```bash
+cd /home/user/ques-website
+bash deploy.sh --check
+sudo bash deploy.sh
+```
+
+The optional preflight requires Node 24 LTS (or Node 22.12+) and npm 11.21+ on 11.x. It checks source files, lockfile consistency, and required public assets without sudo or server changes. Normal deployment installs the tested toolchain when needed.
+
+Dependencies have been refreshed within compatible version ranges. New major releases are intentionally separate migrations. ESLint stays on 9.x because `eslint-plugin-react` 7.x declares support only through ESLint 9; npm reports that ESLint 9 is no longer supported. This is development tooling, not shipped site code.
 
 **Before running**: Confirm the `DOMAIN` value in `deploy.sh`, point both the root and `www` DNS records at the server, and ensure ports 80 and 443 are reachable.
 
@@ -232,7 +247,7 @@ new/
 ## Environment Requirements
 
 ### Development
-- Node.js 18+
+- Node.js 24 LTS (or Node.js 22.12+ on 22.x)
 - Modern browser with ES6+ support
 
 ### Production (CVM)

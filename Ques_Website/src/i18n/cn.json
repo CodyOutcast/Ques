@@ -54,6 +54,18 @@
       "demo_play": "播放演示视频",
       "demo_pause": "暂停演示视频"
     },
+    "metamind_section": {
+      "tagline": "面向算法交易的 AI 研究",
+      "description": "MetaMind 将自主 AI 智能体引入量化研究。它结合研究思路与积累的经验，生成可测试的策略代码，通过结构化测试验证候选策略，并持续评估投资组合，提出再平衡方案供人工审核。",
+      "visit_website": "探索 MetaMind",
+      "screenshot_home": "MetaMind 首页：面向算法交易策略的 AI 研究",
+      "screenshot_research": "MetaMind 智能体可视化与展示研究流程的终端",
+      "screenshot_strategies": "MetaMind 策略库：策略曲线与研究状态",
+      "collaboration_label": "携手合作",
+      "collaboration_title": "Ques × MetaSignalsPro",
+      "collaboration_description": "快索携手 MetaSignalsPro，将自主 AI 研究应用于量化交易。通过 MetaMind，我们的智能体技术与 MetaSignalsPro 的交易专业经验相结合，共同开展算法策略的研究、验证与管理。",
+      "visit_partner": "了解 MetaSignalsPro"
+    },
     "team_section": {
       "title": "我们的团队",
       "tagline": "认识快索背后充满热情的团队",

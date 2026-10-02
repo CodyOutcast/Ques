@@ -1097,6 +1097,14 @@ body {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
 }
 
+@media (min-width: 921px) and (hover: hover) and (pointer: fine) {
+  .lower-narrative::before {
+    contain: paint;
+    transform: translateZ(0);
+    will-change: transform;
+  }
+}
+
 .lower-narrative > :not(.lower-atmosphere) {
   position: relative;
   z-index: 1;
@@ -1178,6 +1186,135 @@ body {
       transparent 68%);
 }
 
+/* MetaMind — research showcase and collaboration */
+.metamind-section {
+  margin-top: 150px;
+  padding-top: 110px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.product-showcase--metamind {
+  grid-template-columns: minmax(0, 1.28fr) minmax(320px, 0.72fr);
+}
+
+.metamind-artwork .product-shot--analysis {
+  right: auto;
+  left: 2%;
+}
+
+.metamind-artwork .product-shot--input {
+  right: 0;
+  left: auto;
+}
+
+.metamind-artwork .product-shot--result {
+  right: auto;
+  left: 0;
+}
+
+.metamind-partnership {
+  position: relative;
+  margin-top: 100px;
+  padding: 80px 24px 0;
+  border-top: 1px solid var(--line-soft);
+  text-align: center;
+}
+
+.metamind-partnership__eyebrow {
+  margin: 0 0 28px;
+  color: var(--muted-bright);
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.metamind-partnership__brands {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 5vw, 68px);
+  margin: 0 0 30px;
+}
+
+.metamind-partnership__ques {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  font-weight: 550;
+  letter-spacing: -0.055em;
+}
+
+.metamind-partnership__ques img {
+  width: 70px;
+  height: 70px;
+}
+
+.metamind-partnership__times {
+  color: var(--muted);
+  font-size: 2rem;
+  font-weight: 300;
+}
+
+.metamind-partnership__msp {
+  width: 220px;
+  height: auto;
+}
+
+.metamind-partnership__description {
+  max-width: 640px;
+  margin: 0 auto 32px;
+  color: var(--muted);
+  font-size: 1.03rem;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+@media (max-width: 920px) {
+  .product-showcase--metamind {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-showcase--metamind .product-showcase__copy {
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .metamind-section {
+    margin-top: 100px;
+    padding-top: 80px;
+  }
+
+  .metamind-partnership {
+    margin-top: 64px;
+    padding: 56px 0 0;
+  }
+
+  .metamind-partnership__brands {
+    gap: clamp(14px, 4vw, 28px);
+  }
+
+  .metamind-partnership__ques {
+    gap: 10px;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+
+  .metamind-partnership__ques img {
+    width: clamp(36px, 10vw, 52px);
+    height: auto;
+  }
+
+  .metamind-partnership__times {
+    font-size: 1.5rem;
+  }
+
+  .metamind-partnership__msp {
+    width: clamp(110px, 32vw, 170px);
+  }
+}
+
 /* Product — a concrete proof of the broader intelligence system */
 .product-chapter {
   overflow: hidden;
@@ -1250,6 +1387,11 @@ body {
 .product-shot img {
   object-fit: cover;
   transform: scale(1.035) translateY(-1.2%);
+}
+
+.metamind-artwork .product-shot img {
+  object-fit: contain;
+  transform: none;
 }
 
 .product-capabilities {

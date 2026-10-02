@@ -6,6 +6,7 @@ import HomeSection from './components/HomeSection';
 import AboutSection from './components/AboutSection';
 import ProductsDemoSection from './components/ProductsDemoSection';
 import ProductsSection from './components/ProductsSection';
+import MetaMindSection from './components/MetaMindSection';
 import TeamSection from './components/TeamSection';
 import ContactSection from './components/ContactSection';
 import GenerativeField from './components/GenerativeField';
@@ -107,6 +108,7 @@ export default function App() {
                         <section id="products" data-section="products" className="product-chapter">
                             <ProductsSection />
                             <ProductsDemoSection />
+                            <MetaMindSection />
                         </section>
 
                         <TeamSection />
