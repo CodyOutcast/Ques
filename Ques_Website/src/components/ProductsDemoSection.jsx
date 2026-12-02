@@ -3,7 +3,7 @@ import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { FiAlertCircle, FiPause, FiPlay } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
 
-const ProductsDemoSection = () => {
+const ProductsDemoSection = ({ product, src, poster }) => {
   const { t } = useTranslation();
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
@@ -14,9 +14,11 @@ const ProductsDemoSection = () => {
   const [hasRequestedPlay, setHasRequestedPlay] = useState(false);
   const stageRef = useRef(null);
   const videoRef = useRef(null);
-  const isInView = useInView(stageRef, { margin: '-20% 0px -20% 0px' });
-  const isNearView = useInView(stageRef, { margin: '300px 0px 300px 0px' });
+  const isVisible = useInView(stageRef);
+  const isCentered = useInView(stageRef, { margin: '-20% 0px -20% 0px' });
+  const isNearView = useInView(stageRef, { margin: '0px 0px 300px 0px' });
   const reduceMotion = useReducedMotion();
+  const canPlayInView = hasRequestedPlay ? isVisible : isCentered;
 
   useEffect(() => {
     const connection = navigator.connection
@@ -28,7 +30,7 @@ const ProductsDemoSection = () => {
   }, []);
 
   useEffect(() => {
-    if (!isNearView || !canAutoLoad || shouldLoad) return undefined;
+    if (!isNearView || !canAutoLoad || reduceMotion || shouldLoad) return undefined;
 
     const startLoading = () => setShouldLoad(true);
     let timeoutId = 0;
@@ -43,14 +45,14 @@ const ProductsDemoSection = () => {
       window.clearTimeout(timeoutId);
       window.removeEventListener('scroll', queueLoading);
     };
-  }, [canAutoLoad, isNearView, shouldLoad]);
+  }, [canAutoLoad, isNearView, reduceMotion, shouldLoad]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !shouldLoad) return;
 
     const updatePlayback = () => {
-      if (document.hidden || !isInView || (reduceMotion && !hasRequestedPlay) || isUserPaused) {
+      if (document.hidden || !canPlayInView || (reduceMotion && !hasRequestedPlay) || isUserPaused) {
         video.pause();
       } else {
         video.play()?.catch?.(() => {});
@@ -60,7 +62,7 @@ const ProductsDemoSection = () => {
     updatePlayback();
     document.addEventListener('visibilitychange', updatePlayback);
     return () => document.removeEventListener('visibilitychange', updatePlayback);
-  }, [hasRequestedPlay, isInView, isUserPaused, reduceMotion, shouldLoad]);
+  }, [canPlayInView, hasRequestedPlay, isUserPaused, reduceMotion, shouldLoad]);
 
   const togglePlayback = () => {
     const video = videoRef.current;
@@ -114,8 +116,8 @@ const ProductsDemoSection = () => {
           preload={shouldLoad ? 'metadata' : 'none'}
           width="1280"
           height="720"
-          poster="/products/geoseer/screenshots/analysis-1440.webp"
-          src={shouldLoad ? '/products/geoseer/demo-720.mp4' : undefined}
+          poster={poster}
+          src={shouldLoad ? src : undefined}
           onLoadedData={() => setIsLoaded(true)}
           onError={() => {
             setHasError(true);
@@ -131,7 +133,7 @@ const ProductsDemoSection = () => {
             type="button"
             className={`demo-stage__playback${!shouldLoad ? ' is-prompt' : ''}`}
             onClick={togglePlayback}
-            aria-label={t(isPlaying ? 'products_section.demo_pause' : 'products_section.demo_play')}
+            aria-label={t(isPlaying ? 'products_section.demo_pause' : 'products_section.demo_play', { product })}
           >
             {isPlaying ? <FiPause aria-hidden="true" /> : <FiPlay aria-hidden="true" />}
           </button>

@@ -90,8 +90,9 @@ The deployment script manages only the main `quesx.com` site and no longer provi
 
 ### Source-only transfer and preflight
 
-Transfer the source, `public/`, build scripts, `package.json`, `package-lock.json`, and `deploy.sh`.
-Exclude `node_modules/`, `dist/`, `dist.staging/`, SSR build folders, `.DS_Store`, and logs. The server installs dependencies and builds locally.
+Transfer the `Ques_Website/` folder, including `src/`, `public/`, `scripts/`, `index.html`, the build configuration files, `package.json`, `package-lock.json`, and `deploy.sh`. The server installs dependencies and builds locally.
+
+Exclude `node_modules/`, `dist/`, `dist.staging/`, SSR build folders, `.DS_Store`, and logs.
 
 ```bash
 cd /home/user/ques-website

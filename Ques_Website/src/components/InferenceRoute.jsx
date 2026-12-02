@@ -121,6 +121,7 @@ export default function InferenceRoute() {
     let lastFrameTime = null;
     let width = 0;
     let height = 0;
+    let canvasLeft = 0;
     let dpr = 1;
     let disposed = false;
     let anchors = [];
@@ -141,7 +142,7 @@ export default function InferenceRoute() {
 
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.clearRect(0, 0, canvas.width, canvas.height);
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.setTransform(dpr, 0, 0, dpr, -canvasLeft * dpr, 0);
 
       const isAtPageEnd = scrollTop > 0 && scrollRange - scrollTop <= endThreshold;
       const targetProgress = isAtPageEnd ? 1 : Math.min(1, scrollTop / scrollRange);
@@ -236,22 +237,12 @@ export default function InferenceRoute() {
     const measure = () => {
       measureFrameId = 0;
       if (disposed) return;
-      const canvasBounds = canvas.getBoundingClientRect();
-      const nextWidth = Math.max(1, canvasBounds.width);
-      const nextHeight = Math.max(1, canvasBounds.height);
-      const mobile = nextWidth <= 760;
-      const nextDpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
-      const pixelWidth = Math.round(nextWidth * nextDpr);
-      const pixelHeight = Math.round(nextHeight * nextDpr);
-
-      width = nextWidth;
-      height = nextHeight;
-      dpr = nextDpr;
+      const scrollingElement = document.scrollingElement ?? document.documentElement;
+      width = Math.max(1, scrollingElement.clientWidth);
+      height = Math.max(1, canvas.getBoundingClientRect().height);
+      const mobile = width <= 760;
+      dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.5);
       endThreshold = Math.max(2, dpr * 2);
-      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-        canvas.width = pixelWidth;
-        canvas.height = pixelHeight;
-      }
 
       anchors = routeStages
         .map((stage) => {
@@ -269,7 +260,22 @@ export default function InferenceRoute() {
       routeSamples = sampledRoute.samples;
       routeLength = sampledRoute.totalLength;
 
-      const scrollingElement = document.scrollingElement ?? document.documentElement;
+      // The curve stays within a narrow strip, especially on mobile where it runs straight down.
+      const routePositions = routeSamples.map(({ x }) => x);
+      const padding = 12; // Includes the widest stroke and the glow around each endpoint.
+      canvasLeft = Math.max(0, Math.floor(Math.min(width, ...routePositions) - padding));
+      const canvasRight = Math.min(width, Math.ceil(Math.max(canvasLeft, ...routePositions) + padding));
+      const canvasWidth = Math.max(1, canvasRight - canvasLeft);
+      const pixelWidth = Math.round(canvasWidth * dpr);
+      const pixelHeight = Math.round(height * dpr);
+
+      canvas.style.left = `${canvasLeft}px`;
+      canvas.style.width = `${canvasWidth}px`;
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+
       scrollRange = Math.max(scrollingElement.scrollHeight - scrollingElement.clientHeight, 1);
       scrollTop = Math.min(scrollRange, Math.max(0, scrollingElement.scrollTop));
       requestDraw();

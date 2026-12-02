@@ -31,8 +31,8 @@ const AboutSection = () => {
       <div className="about-composition">
         <motion.div
           className="about-visual"
-          initial={{ opacity: 0, scale: 0.92 }}
-          whileInView={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
           viewport={{ once: true, margin: '-14%' }}
           transition={{ duration: 1.05, ease: [0.16, 1, 0.3, 1] }}
           aria-hidden="true"

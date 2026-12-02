@@ -106,6 +106,7 @@ body {
 
 .inference-route {
   z-index: 0;
+  right: auto;
   height: 100vh;
   height: 100svh;
   contain: layout paint size;
@@ -421,7 +422,6 @@ body {
   background:
     linear-gradient(118deg, rgba(255, 255, 255, 0.03), transparent 18% 78%, rgba(91, 208, 213, 0.018)),
     radial-gradient(ellipse at 50% -8%, rgba(255, 255, 255, 0.035), transparent 36%);
-  mix-blend-mode: screen;
 }
 
 .about-visual__frame--front {
@@ -516,8 +516,6 @@ body {
     0 16px 38px rgba(0, 0, 0, 0.25),
     inset 0 1px rgba(255, 255, 255, 0.045),
     inset 0 -1px rgba(92, 196, 205, 0.025);
-  backdrop-filter: blur(16px) saturate(1.08);
-  -webkit-backdrop-filter: blur(16px) saturate(1.08);
 }
 
 .workflow-field__identity::before {
@@ -610,8 +608,6 @@ body {
     0 0 42px rgba(var(--workflow-accent), 0.07),
     inset 0 1px rgba(255, 255, 255, 0.075),
     inset 0 -1px rgba(var(--workflow-accent), 0.055);
-  backdrop-filter: blur(18px) saturate(1.12);
-  -webkit-backdrop-filter: blur(18px) saturate(1.12);
   transform-origin: center;
 }
 
@@ -890,8 +886,6 @@ body {
     inset 0 1px rgba(255, 255, 255, 0.05),
     inset 0 -1px rgba(97, 210, 201, 0.035);
   font-family: 'JetBrains Mono Variable', monospace;
-  backdrop-filter: blur(16px) saturate(1.08);
-  -webkit-backdrop-filter: blur(16px) saturate(1.08);
 }
 
 .workflow-field__result::before {
@@ -1186,11 +1180,22 @@ body {
       transparent 68%);
 }
 
-/* MetaMind — research showcase and collaboration */
+/* Follow-up product showcases */
+.deeptrail-section,
 .metamind-section {
   margin-top: 150px;
   padding-top: 110px;
   border-top: 1px solid var(--line-soft);
+}
+
+.deeptrail-section {
+  scroll-margin-top: 88px;
+}
+
+.deeptrail-section .product-brand__mark img {
+  width: 48%;
+  height: 58%;
+  object-fit: contain;
 }
 
 .product-showcase--metamind {
@@ -1282,6 +1287,7 @@ body {
 }
 
 @media (max-width: 760px) {
+  .deeptrail-section,
   .metamind-section {
     margin-top: 100px;
     padding-top: 80px;
@@ -1336,7 +1342,6 @@ body {
 }
 
 .product-brand p,
-.product-capabilities h4,
 .team-profile__heading p,
 .contact-detail span,
 .contact-panel__social > span {
@@ -1389,26 +1394,17 @@ body {
   transform: scale(1.035) translateY(-1.2%);
 }
 
-.metamind-artwork .product-shot img {
+:is(.deeptrail-artwork, .metamind-artwork) .product-shot img {
   object-fit: contain;
   transform: none;
 }
 
-.product-capabilities {
-  border-color: rgba(175, 181, 218, 0.11);
+.deeptrail-artwork {
+  transform-style: flat;
 }
 
-.capability-row {
-  border-color: rgba(175, 181, 218, 0.065);
-}
-
-.capability-row__signal,
-.capability-row:nth-child(3n + 2) .capability-row__signal {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #9b72e5, #68d2d8);
-  box-shadow: 0 0 15px rgba(101, 179, 220, 0.36);
+.deeptrail-artwork .product-shot {
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
 }
 
 .demo-stage {

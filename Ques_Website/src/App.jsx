@@ -6,6 +6,7 @@ import HomeSection from './components/HomeSection';
 import AboutSection from './components/AboutSection';
 import ProductsDemoSection from './components/ProductsDemoSection';
 import ProductsSection from './components/ProductsSection';
+import DeepTrailSection from './components/DeepTrailSection';
 import MetaMindSection from './components/MetaMindSection';
 import TeamSection from './components/TeamSection';
 import ContactSection from './components/ContactSection';
@@ -107,7 +108,17 @@ export default function App() {
                     <LowerNarrative>
                         <section id="products" data-section="products" className="product-chapter">
                             <ProductsSection />
-                            <ProductsDemoSection />
+                            <ProductsDemoSection
+                                product="GeoSeer"
+                                src="/products/geoseer/demo-720.mp4"
+                                poster="/products/geoseer/screenshots/analysis-1440.webp"
+                            />
+                            <DeepTrailSection />
+                            <ProductsDemoSection
+                                product="DeepTrail"
+                                src="/products/deeptrail/demo.mp4"
+                                poster="/products/deeptrail/screenshots/home-1440.webp"
+                            />
                             <MetaMindSection />
                         </section>
 

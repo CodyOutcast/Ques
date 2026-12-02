@@ -114,6 +114,7 @@ export default function GenerativeField() {
     let mesh;
     let reducedMotionQuery;
     let documentResizeObserver;
+    let removeListeners;
     let isReducedMotion = false;
     let isStaticMode = false;
     let isHeroActive = true;
@@ -232,7 +233,7 @@ export default function GenerativeField() {
         restartAnimation();
       };
 
-      const removeListeners = () => {
+      removeListeners = () => {
         window.removeEventListener('resize', resize);
         window.removeEventListener('scroll', updateScroll);
         if (shouldTrackPointer) {
@@ -244,7 +245,7 @@ export default function GenerativeField() {
       };
 
       resize();
-      render(performance.now());
+      if (!isStaticMode && isHeroActive) restartAnimation();
       window.addEventListener('resize', resize, { passive: true });
       window.addEventListener('scroll', updateScroll, { passive: true });
       if (shouldTrackPointer) {
@@ -254,15 +255,23 @@ export default function GenerativeField() {
       documentResizeObserver.observe(document.body);
       document.addEventListener('visibilitychange', restartAnimation);
       reducedMotionQuery.addEventListener('change', handleMotionPreference);
-      mountNode.cleanupGenerativeField = removeListeners;
     };
 
-    initialise().catch(() => mountNode.classList.add('is-fallback'));
+    const hero = document.getElementById('home');
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || disposed) return;
+      heroObserver.disconnect();
+      initialise().catch(() => {
+        if (!disposed) mountNode.classList.add('is-fallback');
+      });
+    });
+    if (hero) heroObserver.observe(hero);
 
     return () => {
       disposed = true;
       window.cancelAnimationFrame(frameId);
-      mountNode.cleanupGenerativeField?.();
+      heroObserver.disconnect();
+      removeListeners?.();
       if (gl?.canvas?.parentNode) gl.canvas.parentNode.removeChild(gl.canvas);
     };
   }, []);

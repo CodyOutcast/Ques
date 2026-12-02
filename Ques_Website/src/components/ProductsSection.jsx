@@ -5,15 +5,6 @@ import { useTranslation } from 'react-i18next';
 const ProductsSection = () => {
   const { t } = useTranslation();
 
-  const features = [
-    t('products_section.geoseer_feature_1'),
-    t('products_section.geoseer_feature_2'),
-    t('products_section.geoseer_feature_3'),
-    t('products_section.geoseer_feature_4'),
-    t('products_section.geoseer_feature_5'),
-    t('products_section.geoseer_feature_6'),
-  ];
-
   return (
     <div className="products-section section-shell">
       <motion.h2
@@ -108,27 +99,6 @@ const ProductsSection = () => {
           <div className="product-artwork__current" aria-hidden="true" />
         </motion.div>
       </div>
-
-      <motion.div
-        className="product-capabilities"
-        initial={{ opacity: 0, y: 32 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-8%' }}
-        transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <h4>{t('products_section.geoseer_features_title')}</h4>
-        <div className="product-capabilities__grid">
-          {features.map((feature) => (
-            <div
-              key={feature}
-              className="capability-row"
-            >
-              <span className="capability-row__signal" aria-hidden="true" />
-              <p>{feature}</p>
-            </div>
-          ))}
-        </div>
-      </motion.div>
     </div>
   );
 };
